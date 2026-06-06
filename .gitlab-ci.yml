@@ -1,0 +1,47 @@
+stages:
+  - greeting
+  - test
+
+.mr_to_master_rules:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"
+
+greet:
+  stage: greeting
+  image: python:3.8
+  script:
+    - echo "Hello! My name is ${MY_LOGIN}. My password is ${MY_PASSWORD}."
+  extends: .mr_to_master_rules
+
+linter:
+  stage: test
+  image: python:3.8
+  extends: .mr_to_master_rules
+  allow_failure: true
+  before_script:
+    - pip install flake8
+  script:
+    - flake8 .
+
+unit_tests:
+  stage: test
+  image: python:3.8
+  extends: .mr_to_master_rules
+  before_script:
+    - pip install -r requirements.txt
+  script:
+    - export PYTHONPATH=.
+    - pytest tests/unit
+
+integration_tests:
+  stage: test
+  image: python:3.8
+  extends: .mr_to_master_rules
+  needs:
+    - job: unit_tests
+  when: manual
+  before_script:
+    - pip install -r requirements.txt
+  script:
+    - export PYTHONPATH=.
+    - pytest tests/integration
