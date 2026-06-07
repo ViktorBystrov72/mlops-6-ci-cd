@@ -17,7 +17,7 @@ docker compose up -d
 |---|---|
 | GitLab | [http://localhost:8080](http://localhost:8080) |
 | Логин | `root` |
-| Пароль | `gitlabadmin123` (из `.env`) |
+| Пароль | `MLOps1234` (из `.env`) |
 | Проект | [http://localhost:8080/root/mlops-6-ci-cd](http://localhost:8080/root/mlops-6-ci-cd) |
 
 `docker compose up -d` автоматически:
@@ -25,7 +25,7 @@ docker compose up -d
 1. Поднимает GitLab и GitLab Runner (docker executor, образ `python:3.8`)
 2. Создаёт проект `mlops-6-ci-cd`
 3. Задаёт CI/CD-переменные `MY_LOGIN` и `MY_PASSWORD` (пароль masked)
-4. Пушит ветки `master` и `auto-tests`
+4. Публикует в локальный GitLab ветки `master` и `auto-tests`
 5. Создаёт Merge Request `auto-tests` → `master` (пайплайн запускается сам)
 
 Переменные можно переопределить в `.env`:

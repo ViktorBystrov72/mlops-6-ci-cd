@@ -19,7 +19,7 @@ linter:
   extends: .mr_to_master_rules
   allow_failure: true
   before_script:
-    - pip install flake8
+    - pip install flake8 flake8-pyproject
   script:
     - flake8 .
 

@@ -4,3 +4,11 @@ addopts = "-ra -q"
 testpaths = [
     "tests",
 ]
+
+[tool.flake8]
+exclude = [
+    ".git",
+    "venv",
+    ".venv",
+    "__init__.py",
+]
