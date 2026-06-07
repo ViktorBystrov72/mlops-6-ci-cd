@@ -1,0 +1,19 @@
+stages:
+  - downloading
+
+load_image:
+  stage: downloading
+  image: ubuntu:22.04
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"
+  before_script:
+    - apt-get update
+    - apt-get install curl -y
+    - ARCH="$(uname -m)"; case "$ARCH" in x86_64|amd64) MC_ARCH=amd64 ;; aarch64|arm64) MC_ARCH=arm64 ;; *) echo "Unsupported architecture $ARCH"; exit 1 ;; esac; curl -fSL "https://dl.min.io/client/mc/release/linux-${MC_ARCH}/mc" --create-dirs -o "$HOME/minio-binaries/mc"
+    - chmod +x "$HOME/minio-binaries/mc"
+    - export PATH="$PATH:$HOME/minio-binaries/"
+    - mc alias set minio "$MINIO_URL" "$ACCESS_KEY" "$SECRET_KEY"
+  script:
+    - mkdir -p "$(dirname "$LOCAL_PATH")"
+    - mc cp "minio/$BUCKET_NAME/$FILE_PATH" "$LOCAL_PATH"
+    - echo "$HASH_STRING $LOCAL_PATH" | md5sum -c

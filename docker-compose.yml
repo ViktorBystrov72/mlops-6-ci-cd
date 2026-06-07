@@ -1,0 +1,80 @@
+services:
+  gitlab:
+    image: gitlab/gitlab-ce:latest
+    container_name: gitlab
+    hostname: gitlab
+    restart: unless-stopped
+    shm_size: "256m"
+    environment:
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://localhost:8080'
+        nginx['listen_port'] = 80
+        gitlab_rails['gitlab_shell_ssh_port'] = 2222
+        gitlab_rails['initial_root_password'] = '${GITLAB_ROOT_PASSWORD:-MLOps1234}'
+    ports:
+      - "8080:80"
+      - "2222:22"
+    volumes:
+      - gitlab_config:/etc/gitlab
+      - gitlab_logs:/var/log/gitlab
+      - gitlab_data:/var/opt/gitlab
+    networks:
+      - gitlab-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost/-/readiness || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 60
+      start_period: 300s
+
+  gitlab-init:
+    build:
+      context: .
+      dockerfile: docker/gitlab-init/Dockerfile
+    container_name: gitlab-init
+    restart: "no"
+    depends_on:
+      gitlab:
+        condition: service_started
+    environment:
+      GITLAB_ROOT_PASSWORD: ${GITLAB_ROOT_PASSWORD:-MLOps1234}
+      PROJECT_NAME: ${PROJECT_NAME:-mlops-6-ci-cd}
+      SOURCE_BRANCH: ${SOURCE_BRANCH:-task2}
+      MINIO_URL: ${MINIO_URL:-http://85.239.47.84:9000}
+      BUCKET_NAME: ${BUCKET_NAME:-mlops-data}
+      FILE_PATH: ${FILE_PATH:-lesson6_data/image-6.jpg}
+      LOCAL_PATH: ${LOCAL_PATH:-/data/image-6.jpg}
+      ACCESS_KEY: ${ACCESS_KEY:-Bystrov}
+      SECRET_KEY: ${SECRET_KEY:-VeryLongRandomSecret123}
+      HASH_STRING: ${HASH_STRING:-44a97906008913b2777dae91c86b8960}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - .:/repo:ro
+      - gitlab_runner_config:/etc/gitlab-runner
+      - gitlab_init_state:/state
+    networks:
+      - gitlab-net
+
+  gitlab-runner:
+    image: gitlab/gitlab-runner:latest
+    container_name: gitlab-runner
+    restart: unless-stopped
+    depends_on:
+      gitlab-init:
+        condition: service_completed_successfully
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - gitlab_runner_config:/etc/gitlab-runner
+    networks:
+      - gitlab-net
+
+volumes:
+  gitlab_config:
+  gitlab_logs:
+  gitlab_data:
+  gitlab_runner_config:
+  gitlab_init_state:
+
+networks:
+  gitlab-net:
+    driver: bridge
